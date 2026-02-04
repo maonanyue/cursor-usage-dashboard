@@ -1,0 +1,21 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Logs
+*.log
+
+# CSV files (用户上传的数据文件)
+*.csv
+
+# Temporary files
+*.tmp
+*.temp

@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cursor Team Usage Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        #app {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .container {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 30px;
+            margin-bottom: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #667eea;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .controls input,
+        .controls select {
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .controls input:focus,
+        .controls select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .controls label {
+            font-weight: 600;
+            color: #333;
+            margin-right: 8px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .stats-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .stat-card h3 {
+            font-size: 0.9em;
+            opacity: 0.9;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        .stat-card .value {
+            font-size: 1.8em;
+            font-weight: 700;
+        }
+
+        .search-box {
+            margin-bottom: 20px;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        thead {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        th {
+            padding: 16px 12px;
+            text-align: right;
+            font-weight: 600;
+            font-size: 13px;
+            white-space: nowrap;
+            cursor: pointer;
+            user-select: none;
+            transition: background 0.2s;
+        }
+
+        th:first-child {
+            text-align: left;
+        }
+
+        th:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        th .sort-indicator {
+            margin-left: 5px;
+            font-size: 10px;
+        }
+
+        tbody tr {
+            border-bottom: 1px solid #f0f0f0;
+            transition: background 0.2s;
+        }
+
+        tbody tr:hover {
+            background: #f8f9ff;
+        }
+
+        tbody tr:last-child {
+            border-bottom: none;
+        }
+
+        td {
+            padding: 14px 12px;
+            text-align: right;
+            font-size: 13px;
+            color: #333;
+        }
+
+        td:first-child {
+            text-align: left;
+            font-weight: 500;
+            color: #667eea;
+        }
+
+        .models-cell {
+            max-width: 300px;
+        }
+
+        .model-tag {
+            display: inline-block;
+            padding: 4px 10px;
+            background: #e8eaf6;
+            color: #5e35b1;
+            border-radius: 12px;
+            font-size: 11px;
+            margin: 2px;
+            white-space: nowrap;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #667eea;
+            font-size: 1.2em;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #ffebee;
+            color: #c62828;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid #c62828;
+        }
+
+        .total-row {
+            background: #f5f5f5 !important;
+            font-weight: 700;
+            border-top: 2px solid #667eea;
+        }
+
+        .total-row td {
+            color: #333 !important;
+        }
+
+        .total-row td:first-child {
+            color: #667eea !important;
+        }
+
+        .number {
+            font-family: 'Monaco', 'Consolas', monospace;
+        }
+
+        .drop-zone {
+            border: 3px dashed #667eea;
+            border-radius: 16px;
+            padding: 40px;
+            text-align: center;
+            background: #f8f9ff;
+            transition: all 0.3s;
+            cursor: pointer;
+            margin-bottom: 25px;
+        }
+
+        .drop-zone:hover {
+            border-color: #764ba2;
+            background: #f0f2ff;
+            transform: translateY(-2px);
+        }
+
+        .drop-zone.dragover {
+            border-color: #764ba2;
+            background: #e8eaff;
+            border-width: 4px;
+        }
+
+        .drop-zone-icon {
+            font-size: 4em;
+            margin-bottom: 15px;
+        }
+
+        .drop-zone-text {
+            font-size: 1.2em;
+            color: #667eea;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .drop-zone-hint {
+            color: #999;
+            font-size: 0.95em;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="container">
+            <div class="header">
+                <h1>📊 Cursor Team Usage Dashboard</h1>
+                <p>团队使用情况统计分析 | 纯静态页面，无需服务器</p>
+            </div>
+
+            <div v-if="error" class="error">
+                {{ error }}
+            </div>
+
+            <!-- 拖拽上传区域 -->
+            <div 
+                v-if="userStats.length === 0 && !loading"
+                class="drop-zone" 
+                :class="{ dragover: isDragging }"
+                @click="$el.querySelector('#csvFileInput').click()"
+                @dragover.prevent="isDragging = true"
+                @dragleave.prevent="isDragging = false"
+                @drop.prevent="handleDrop"
+            >
+                <div class="drop-zone-icon">📊</div>
+                <div class="drop-zone-text">点击选择或拖拽CSV文件到此处</div>
+                <div class="drop-zone-hint">支持 Cursor API 导出的 CSV 数据文件</div>
+            </div>
+
+            <input 
+                type="file" 
+                id="csvFileInput" 
+                accept=".csv" 
+                @change="handleFileUpload" 
+                style="display: none;"
+            >
+
+            <div v-if="userStats.length === 0 && !loading" style="background: #e3f2fd; color: #1565c0; padding: 25px; border-radius: 12px; margin-bottom: 20px; border-left: 5px solid #1565c0;">
+                <h3 style="margin: 0 0 15px 0; font-size: 1.3em;">📖 使用说明</h3>
+                <div style="background: white; padding: 20px; border-radius: 8px; margin-bottom: 15px;">
+                    <h4 style="margin: 0 0 10px 0; color: #1565c0;">🎯 如何获取CSV数据文件？</h4>
+                    <p style="margin: 10px 0; line-height: 1.8;">
+                        <strong>步骤1:</strong> 在已登录Cursor的浏览器中，访问以下链接（修改teamId参数）：
+                    </p>
+                    <div style="background: #f5f5f5; padding: 12px; border-radius: 6px; margin: 10px 0; font-family: monospace; font-size: 13px; word-break: break-all;">
+                        https://cursor.com/api/dashboard/export-usage-events-csv?teamId=<span style="color: #d32f2f; font-weight: bold;">6846194</span>&strategy=tokens
+                    </div>
+                    <p style="margin: 10px 0; line-height: 1.8;">
+                        <strong>步骤2:</strong> CSV文件会自动下载到你的电脑
+                    </p>
+                    <p style="margin: 10px 0; line-height: 1.8;">
+                        <strong>步骤3:</strong> 点击上方 <strong>"📁 选择CSV文件"</strong> 按钮，选择下载的文件
+                    </p>
+                    <p style="margin: 10px 0; line-height: 1.8;">
+                        <strong>步骤4:</strong> 自动生成统计报表！
+                    </p>
+                </div>
+                <div style="background: #fff3e0; padding: 15px; border-radius: 8px; border-left: 4px solid #ff9800;">
+                    <p style="margin: 0; color: #e65100; font-weight: 600;">
+                        💡 <strong>提示：</strong>本工具完全在浏览器中运行，无需安装任何软件，无需服务器，数据不会上传到任何地方，安全可靠！
+                    </p>
+                </div>
+            </div>
+
+            <div v-if="loading" class="loading">
+                <div class="spinner"></div>
+                <p>正在加载数据...</p>
+            </div>
+
+            <template v-if="!loading && userStats.length > 0">
+                <div class="controls">
+                    <button class="btn" @click="resetAndUploadNew">
+                        📁 重新选择文件
+                    </button>
+                    <button class="btn" @click="exportToCSV">
+                        💾 导出统计结果
+                    </button>
+                </div>
+
+                <div class="stats-cards">
+                    <div class="stat-card">
+                        <h3>总用户数</h3>
+                        <div class="value">{{ userStats.length }}</div>
+                    </div>
+                    <div class="stat-card">
+                        <h3>总记录数</h3>
+                        <div class="value number">{{ formatNumber(totalStats.recordCount) }}</div>
+                    </div>
+                    <div class="stat-card">
+                        <h3>总Token数</h3>
+                        <div class="value number">{{ formatNumber(totalStats.totalTokens) }}</div>
+                    </div>
+                    <div class="stat-card">
+                        <h3>总成本</h3>
+                        <div class="value">${{ totalStats.cost.toFixed(2) }}</div>
+                    </div>
+                </div>
+
+                <div class="search-box">
+                    <input 
+                        type="text" 
+                        v-model="searchQuery" 
+                        placeholder="🔍 搜索用户邮箱..."
+                    >
+                </div>
+
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th @click="sortBy('user')">
+                                    用户
+                                    <span class="sort-indicator" v-if="sortKey === 'user'">
+                                        {{ sortOrder === 'asc' ? '▲' : '▼' }}
+                                    </span>
+                                </th>
+                                <th @click="sortBy('recordCount')">
+                                    记录数
+                                    <span class="sort-indicator" v-if="sortKey === 'recordCount'">
+                                        {{ sortOrder === 'asc' ? '▲' : '▼' }}
+                                    </span>
+                                </th>
+                                <th @click="sortBy('inputWithCache')">
+                                    Input(w/ Cache)
+                                    <span class="sort-indicator" v-if="sortKey === 'inputWithCache'">
+                                        {{ sortOrder === 'asc' ? '▲' : '▼' }}
+                                    </span>
+                                </th>
+                                <th @click="sortBy('inputWithoutCache')">
+                                    Input(w/o Cache)
+                                    <span class="sort-indicator" v-if="sortKey === 'inputWithoutCache'">
+                                        {{ sortOrder === 'asc' ? '▲' : '▼' }}
+                                    </span>
+                                </th>
+                                <th @click="sortBy('cacheRead')">
+                                    Cache Read
+                                    <span class="sort-indicator" v-if="sortKey === 'cacheRead'">
+                                        {{ sortOrder === 'asc' ? '▲' : '▼' }}
+                                    </span>
+                                </th>
+                                <th @click="sortBy('outputTokens')">
+                                    Output Tokens
+                                    <span class="sort-indicator" v-if="sortKey === 'outputTokens'">
+                                        {{ sortOrder === 'asc' ? '▲' : '▼' }}
+                                    </span>
+                                </th>
+                                <th @click="sortBy('totalTokens')">
+                                    Total Tokens
+                                    <span class="sort-indicator" v-if="sortKey === 'totalTokens'">
+                                        {{ sortOrder === 'asc' ? '▲' : '▼' }}
+                                    </span>
+                                </th>
+                                <th @click="sortBy('cost')">
+                                    Cost
+                                    <span class="sort-indicator" v-if="sortKey === 'cost'">
+                                        {{ sortOrder === 'asc' ? '▲' : '▼' }}
+                                    </span>
+                                </th>
+                                <th>使用的模型</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr v-for="stat in filteredAndSortedStats" :key="stat.user">
+                                <td>{{ stat.user }}</td>
+                                <td class="number">{{ formatNumber(stat.recordCount) }}</td>
+                                <td class="number">{{ formatNumber(stat.inputWithCache) }}</td>
+                                <td class="number">{{ formatNumber(stat.inputWithoutCache) }}</td>
+                                <td class="number">{{ formatNumber(stat.cacheRead) }}</td>
+                                <td class="number">{{ formatNumber(stat.outputTokens) }}</td>
+                                <td class="number">{{ formatNumber(stat.totalTokens) }}</td>
+                                <td class="number">${{ stat.cost.toFixed(2) }}</td>
+                                <td class="models-cell">
+                                    <span v-for="model in stat.models" :key="model" class="model-tag">
+                                        {{ model }}
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="total-row">
+                                <td>总计</td>
+                                <td class="number">{{ formatNumber(displayedTotal.recordCount) }}</td>
+                                <td class="number">{{ formatNumber(displayedTotal.inputWithCache) }}</td>
+                                <td class="number">{{ formatNumber(displayedTotal.inputWithoutCache) }}</td>
+                                <td class="number">{{ formatNumber(displayedTotal.cacheRead) }}</td>
+                                <td class="number">{{ formatNumber(displayedTotal.outputTokens) }}</td>
+                                <td class="number">{{ formatNumber(displayedTotal.totalTokens) }}</td>
+                                <td class="number">${{ displayedTotal.cost.toFixed(2) }}</td>
+                                <td>-</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </template>
+        </div>
+    </div>
+
+    <script>
+        const { createApp } = Vue;
+
+        createApp({
+            data() {
+                return {
+                    loading: false,
+                    error: null,
+                    isDragging: false,
+                    userStats: [],
+                    totalStats: {
+                        recordCount: 0,
+                        inputWithCache: 0,
+                        inputWithoutCache: 0,
+                        cacheRead: 0,
+                        outputTokens: 0,
+                        totalTokens: 0,
+                        cost: 0
+                    },
+                    searchQuery: '',
+                    sortKey: 'cost',
+                    sortOrder: 'desc'
+                };
+            },
+            computed: {
+                filteredAndSortedStats() {
+                    let filtered = this.userStats;
+
+                    // 搜索过滤
+                    if (this.searchQuery) {
+                        const query = this.searchQuery.toLowerCase();
+                        filtered = filtered.filter(stat => 
+                            stat.user.toLowerCase().includes(query)
+                        );
+                    }
+
+                    // 排序
+                    const sorted = [...filtered].sort((a, b) => {
+                        let aVal = a[this.sortKey];
+                        let bVal = b[this.sortKey];
+
+                        if (this.sortKey === 'user') {
+                            return this.sortOrder === 'asc' 
+                                ? aVal.localeCompare(bVal)
+                                : bVal.localeCompare(aVal);
+                        }
+
+                        return this.sortOrder === 'asc' 
+                            ? aVal - bVal 
+                            : bVal - aVal;
+                    });
+
+                    return sorted;
+                },
+                displayedTotal() {
+                    // 计算当前显示的总计（考虑搜索过滤）
+                    if (!this.searchQuery) {
+                        return this.totalStats;
+                    }
+
+                    const total = {
+                        recordCount: 0,
+                        inputWithCache: 0,
+                        inputWithoutCache: 0,
+                        cacheRead: 0,
+                        outputTokens: 0,
+                        totalTokens: 0,
+                        cost: 0
+                    };
+
+                    this.filteredAndSortedStats.forEach(stat => {
+                        total.recordCount += stat.recordCount;
+                        total.inputWithCache += stat.inputWithCache;
+                        total.inputWithoutCache += stat.inputWithoutCache;
+                        total.cacheRead += stat.cacheRead;
+                        total.outputTokens += stat.outputTokens;
+                        total.totalTokens += stat.totalTokens;
+                        total.cost += stat.cost;
+                    });
+
+                    return total;
+                }
+            },
+            methods: {
+                handleDrop(event) {
+                    this.isDragging = false;
+                    const files = event.dataTransfer.files;
+                    if (files.length > 0) {
+                        const file = files[0];
+                        if (file.name.endsWith('.csv')) {
+                            this.processFile(file);
+                        } else {
+                            this.error = '请选择CSV格式的文件';
+                        }
+                    }
+                },
+                handleFileUpload(event) {
+                    const file = event.target.files[0];
+                    if (file) {
+                        this.processFile(file);
+                    }
+                    // 重置文件输入，允许重复上传同一文件
+                    event.target.value = '';
+                },
+                processFile(file) {
+                    this.loading = true;
+                    this.error = null;
+
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        try {
+                            const csvText = e.target.result;
+                            this.parseAndAnalyzeCSV(csvText);
+                            this.error = null;
+                        } catch (err) {
+                            console.error('Error parsing CSV:', err);
+                            this.error = `解析CSV文件失败: ${err.message}`;
+                        } finally {
+                            this.loading = false;
+                        }
+                    };
+                    reader.onerror = () => {
+                        this.error = '读取文件失败';
+                        this.loading = false;
+                    };
+                    reader.readAsText(file);
+                },
+                resetAndUploadNew() {
+                    this.userStats = [];
+                    this.totalStats = {
+                        recordCount: 0,
+                        inputWithCache: 0,
+                        inputWithoutCache: 0,
+                        cacheRead: 0,
+                        outputTokens: 0,
+                        totalTokens: 0,
+                        cost: 0
+                    };
+                    this.searchQuery = '';
+                    this.error = null;
+                },
+                parseAndAnalyzeCSV(csvText) {
+                    const lines = csvText.split('\n');
+                    const headers = this.parseCSVLine(lines[0]);
+                    
+                    // 用户统计数据存储
+                    const userMap = new Map();
+
+                    // 解析每一行数据
+                    for (let i = 1; i < lines.length; i++) {
+                        if (!lines[i].trim()) continue;
+
+                        const values = this.parseCSVLine(lines[i]);
+                        if (values.length < headers.length) continue;
+
+                        const row = {};
+                        headers.forEach((header, index) => {
+                            row[header] = values[index];
+                        });
+
+                        const user = row['User'];
+                        if (!user) continue;
+
+                        // 初始化用户数据
+                        if (!userMap.has(user)) {
+                            userMap.set(user, {
+                                user: user,
+                                recordCount: 0,
+                                inputWithCache: 0,
+                                inputWithoutCache: 0,
+                                cacheRead: 0,
+                                outputTokens: 0,
+                                totalTokens: 0,
+                                cost: 0,
+                                models: new Set()
+                            });
+                        }
+
+                        const userData = userMap.get(user);
+                        
+                        // 累加数据
+                        userData.recordCount += 1;
+                        userData.inputWithCache += parseInt(row['Input (w/ Cache Write)'] || 0);
+                        userData.inputWithoutCache += parseInt(row['Input (w/o Cache Write)'] || 0);
+                        userData.cacheRead += parseInt(row['Cache Read'] || 0);
+                        userData.outputTokens += parseInt(row['Output Tokens'] || 0);
+                        userData.totalTokens += parseInt(row['Total Tokens'] || 0);
+                        userData.cost += parseFloat(row['Cost'] || 0);
+                        
+                        // 收集模型信息
+                        const model = row['Model'];
+                        if (model) {
+                            userData.models.add(model);
+                        }
+                    }
+
+                    // 转换为数组并计算总计
+                    this.userStats = Array.from(userMap.values()).map(stat => ({
+                        ...stat,
+                        models: Array.from(stat.models).sort()
+                    }));
+
+                    this.calculateTotal();
+                },
+                parseCSVLine(line) {
+                    // 简单的CSV解析，处理带引号的字段
+                    const result = [];
+                    let current = '';
+                    let inQuotes = false;
+
+                    for (let i = 0; i < line.length; i++) {
+                        const char = line[i];
+
+                        if (char === '"') {
+                            inQuotes = !inQuotes;
+                        } else if (char === ',' && !inQuotes) {
+                            result.push(current.trim());
+                            current = '';
+                        } else {
+                            current += char;
+                        }
+                    }
+                    result.push(current.trim());
+
+                    return result;
+                },
+                calculateTotal() {
+                    this.totalStats = {
+                        recordCount: 0,
+                        inputWithCache: 0,
+                        inputWithoutCache: 0,
+                        cacheRead: 0,
+                        outputTokens: 0,
+                        totalTokens: 0,
+                        cost: 0
+                    };
+
+                    this.userStats.forEach(stat => {
+                        this.totalStats.recordCount += stat.recordCount;
+                        this.totalStats.inputWithCache += stat.inputWithCache;
+                        this.totalStats.inputWithoutCache += stat.inputWithoutCache;
+                        this.totalStats.cacheRead += stat.cacheRead;
+                        this.totalStats.outputTokens += stat.outputTokens;
+                        this.totalStats.totalTokens += stat.totalTokens;
+                        this.totalStats.cost += stat.cost;
+                    });
+                },
+                sortBy(key) {
+                    if (this.sortKey === key) {
+                        this.sortOrder = this.sortOrder === 'asc' ? 'desc' : 'asc';
+                    } else {
+                        this.sortKey = key;
+                        this.sortOrder = 'desc';
+                    }
+                },
+                formatNumber(num) {
+                    return num.toLocaleString('en-US');
+                },
+                exportToCSV() {
+                    const headers = ['用户', '记录数', 'Input(w/ Cache)', 'Input(w/o Cache)', 
+                                   'Cache Read', 'Output Tokens', 'Total Tokens', 'Cost', '使用的模型'];
+                    
+                    const rows = this.filteredAndSortedStats.map(stat => [
+                        stat.user,
+                        stat.recordCount,
+                        stat.inputWithCache,
+                        stat.inputWithoutCache,
+                        stat.cacheRead,
+                        stat.outputTokens,
+                        stat.totalTokens,
+                        stat.cost.toFixed(2),
+                        stat.models.join('; ')
+                    ]);
+
+                    // 添加总计行
+                    rows.push([
+                        '总计',
+                        this.displayedTotal.recordCount,
+                        this.displayedTotal.inputWithCache,
+                        this.displayedTotal.inputWithoutCache,
+                        this.displayedTotal.cacheRead,
+                        this.displayedTotal.outputTokens,
+                        this.displayedTotal.totalTokens,
+                        this.displayedTotal.cost.toFixed(2),
+                        '-'
+                    ]);
+
+                    const csvContent = [headers, ...rows]
+                        .map(row => row.map(cell => `"${cell}"`).join(','))
+                        .join('\n');
+
+                    const blob = new Blob(['\ufeff' + csvContent], { type: 'text/csv;charset=utf-8;' });
+                    const link = document.createElement('a');
+                    const url = URL.createObjectURL(blob);
+                    link.setAttribute('href', url);
+                    link.setAttribute('download', `cursor_usage_stats_${new Date().toISOString().split('T')[0]}.csv`);
+                    link.style.visibility = 'hidden';
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                }
+            },
+            mounted() {
+                // 纯静态页面，无需初始化操作
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>
